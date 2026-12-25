@@ -374,7 +374,7 @@
                     <div class="endpoint"><span class="method">GET</span><h2></h2><span class="status"></span></div>
                     <p class="sub"></p>
                     <div class="table-wrap"><table>
-                        <thead><tr><th>#</th><th data-sort="address"><button type="button" class="sort">Address</button></th><th data-sort="type"><button type="button" class="sort">Type</button></th><th class="num" data-sort="m2"><button type="button" class="sort">m²</button></th><th class="num" data-sort="rooms"><button type="button" class="sort">Rooms</button></th><th class="num" data-sort="asking"><button type="button" class="sort">Asking</button></th><th class="num" data-sort="monthly" title="Ejerudgift: monthly ownership cost, DKK"><button type="button" class="sort">Cost/mo</button></th><th class="num" data-sort="model" title="XGBoost, the most accurate of the four models (out-of-fold)"><button type="button" class="sort">Estimated Price</button></th><th class="num" data-sort="discount" title="Asking price relative to the estimated price; −40% asks 40% less"><button type="button" class="sort">vs. Estimate</button></th><th class="num" data-sort="change" title="Asking-price change since listing; arrow: since the previous scan"><button type="button" class="sort">Price Δ</button></th><th class="num" data-sort="days" title="Time since the listing went up (Boligsiden), as of the last scan that listed it"><button type="button" class="sort">Listed</button></th><th class="num model-col" data-sort="model1" title="modelPrice: ElasticNet hedonic model on log price"><button type="button" class="sort">ElasticNet</button></th><th class="num model-col" data-sort="model2" title="modelPrice2: XGBoost on log price"><button type="button" class="sort">XGBoost</button></th><th class="num model-col" data-sort="model3" title="modelPrice3: area × base rate + bedrooms × β₁ + bathrooms × β₂"><button type="button" class="sort">Size fit</button></th><th class="num model-col" data-sort="model4" title="modelPrice4: β₀ + β₁ floor + β₂ view score + β₃ km to nearest station"><button type="button" class="sort">Location fit</button></th><th class="num model-col" data-sort="average" title="finalModelPrice: weighted blend of the ElasticNet and XGBoost prices"><button type="button" class="sort">Blend</button></th><th class="num prev-col" data-sort="prevSale" title="This unit's most recent ordinary sale (Tinglysning), with its year"><button type="button" class="sort">Last sold</button></th><th class="seen-col" data-sort="lastSeen" title="The last scan that listed it; off-market listings show with the status filter"><button type="button" class="sort">Last seen</button></th></tr></thead>
+                        <thead><tr><th>#</th><th data-sort="address"><button type="button" class="sort">Address</button></th><th data-sort="type"><button type="button" class="sort">Type</button></th><th class="num" data-sort="m2"><button type="button" class="sort">m²</button></th><th class="num" data-sort="rooms"><button type="button" class="sort">Rooms</button></th><th class="num" data-sort="asking"><button type="button" class="sort">Asking</button></th><th class="num" data-sort="monthly" title="Ejerudgift: monthly ownership cost, DKK"><button type="button" class="sort">Cost/mo</button></th><th class="num" data-sort="model" title="XGBoost, the most accurate of the four models (out-of-fold); hover a price for its 80% range"><button type="button" class="sort">Estimated Price</button></th><th class="num" data-sort="discount" title="Asking price relative to the estimated price; −40% asks 40% less"><button type="button" class="sort">vs. Estimate</button></th><th class="num" data-sort="score" title="How far below the estimate it asks, in units of half the estimate's 80% range: about 1 = at the low end. Sets the default order. – = not scored: larger or smaller than every other home of its type in the area, or far from comparable homes"><button type="button" class="sort">Score</button></th><th class="num" data-sort="change" title="Asking-price change since listing; arrow: since the previous scan"><button type="button" class="sort">Price Δ</button></th><th class="num" data-sort="days" title="Time since the listing went up (Boligsiden), as of the last scan that listed it"><button type="button" class="sort">Listed</button></th><th class="num model-col" data-sort="model1" title="modelPrice: ElasticNet hedonic model on log price"><button type="button" class="sort">ElasticNet</button></th><th class="num model-col" data-sort="model2" title="modelPrice2: XGBoost on log price"><button type="button" class="sort">XGBoost</button></th><th class="num model-col" data-sort="model3" title="modelPrice3: area × base rate + bedrooms × β₁ + bathrooms × β₂"><button type="button" class="sort">Size fit</button></th><th class="num model-col" data-sort="model4" title="modelPrice4: β₀ + β₁ floor + β₂ view score + β₃ km to nearest station"><button type="button" class="sort">Location fit</button></th><th class="num model-col" data-sort="average" title="finalModelPrice: weighted blend of the ElasticNet and XGBoost prices"><button type="button" class="sort">Blend</button></th><th class="num prev-col" data-sort="prevSale" title="This unit's most recent ordinary sale (Tinglysning), with its year"><button type="button" class="sort">Last sold</button></th><th class="seen-col" data-sort="lastSeen" title="The last scan that listed it; off-market listings show with the status filter"><button type="button" class="sort">Last seen</button></th></tr></thead>
                         <tbody></tbody>
                     </table></div>
                     <button type="button" class="more" hidden>show more</button>
@@ -663,6 +663,11 @@
                             address: r[c.address], url: r[c.url] && data.urlBase + r[c.url], area: r[c.area],
                             m2: r[c.m2], rooms: r[c.rooms], asking: r[c.asking], model: r[c.model],
                             discount: r[c.asking] / r[c.model] - 1,
+                            // Scans before the score have no range, score or caution
+                            low: c.low === undefined ? null : r[c.low],
+                            high: c.high === undefined ? null : r[c.high],
+                            score: c.score === undefined ? null : r[c.score],
+                            caution: c.caution === undefined ? null : r[c.caution],
                             change: c.change === undefined ? null : r[c.change],
                             prev: c.prev === undefined ? null : r[c.prev],
                             days: c.days === undefined ? null : r[c.days],
@@ -679,10 +684,10 @@
                         })));
                         sec.querySelector("table").classList.toggle("prev", article.columns.has("prevSale"));
                         sec.querySelector("table").classList.toggle("models", article.columns.has("model1"));
-                        sec.rows.sort((a, b) => a.discount - b.discount);
+                        sec.sort = { key: "score", dir: -1 };
+                        sec.rows.sort(compareRows("score", -1));
                         sec.limit = PAGE;
-                        sec.sort = { key: "discount", dir: 1 };
-                        sec.querySelector('th[data-sort="discount"]').setAttribute("aria-sort", "ascending");
+                        sec.querySelector('th[data-sort="score"]').setAttribute("aria-sort", "descending");
                         sec.querySelectorAll("th[data-sort] .sort").forEach(b => b.onclick = () => sortBy(sec, b.parentNode.dataset.sort));
                         sec.querySelector(".more").onclick = () => { sec.limit += PAGE * 2; renderSection(sec); };
                         return data;
@@ -705,20 +710,42 @@
         }
 
         // First click sorts sizes descending, everything else ascending; again flips it
-        const DESC_FIRST = new Set(["m2", "rooms", "days"]);
+        const DESC_FIRST = new Set(["m2", "rooms", "days", "score"]);
         const TEXT_KEYS = new Set(["address", "type", "lastSeen"]);
         const MODEL_KEYS = ["model1", "model2", "model3", "model4", "average"];
+
+        // No price change means unchanged; missing values (room counts, unscored
+        // listings) stay at the bottom in both directions; ties go by vs. Estimate
+        function compareRows(key, dir) {
+            const val = r => key === "change" ? r.change ?? 0 : r[key];
+            return (a, b) => {
+                const x = val(a), y = val(b);
+                if (x === null || y === null) return (x === null) - (y === null) || a.discount - b.discount;
+                return dir * (TEXT_KEYS.has(key) ? x.localeCompare(y, "da") : x - y) || a.discount - b.discount;
+            };
+        }
+
+        function scoreCell(r) {
+            if (r.score === null) {
+                const td = cell("–", "num c");
+                const why = { sizeOutOfRange: "larger or smaller than every other home of its type in the area",
+                              isolated: "far from comparable homes" };
+                if (r.caution) td.title = "Not scored: " + r.caution.split(",").map(f => why[f] || f).join("; ");
+                return td;
+            }
+            return cell(r.score.toFixed(1), r.score >= 1 ? "num g" : "num");
+        }
+
+        function estimateCell(r) {
+            const td = cell(millions(r.model), "num");
+            if (r.low !== null) td.title = `80% range: ${millions(r.low)}–${millions(r.high)}`;
+            return td;
+        }
 
         function sortBy(sec, key) {
             const dir = sec.sort.key === key ? -sec.sort.dir : (DESC_FIRST.has(key) ? -1 : 1);
             sec.sort = { key, dir };
-            // No price change means unchanged; missing room counts stay at the bottom in both directions
-            const val = r => key === "change" ? r.change ?? 0 : r[key];
-            sec.rows.sort((a, b) => {
-                const x = val(a), y = val(b);
-                if (x === null || y === null) return (x === null) - (y === null);
-                return dir * (TEXT_KEYS.has(key) ? x.localeCompare(y, "da") : x - y) || a.discount - b.discount;
-            });
+            sec.rows.sort(compareRows(key, dir));
             sec.querySelectorAll("th[data-sort]").forEach(th => {
                 if (th.dataset.sort === key) th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
                 else th.removeAttribute("aria-sort");
@@ -764,7 +791,7 @@
                 rank.prepend(star(r));
                 tr.append(rank, addressCell(r), cell(r.type, "type c"), cell(r.m2, "num"), cell(r.rooms ?? "–", "num"),
                     cell(millions(r.asking), "num"), cell(r.monthly === null ? "–" : r.monthly.toLocaleString("en"), "num"),
-                    cell(millions(r.model), "num"), cell(percent(r.discount), r.discount > 0 ? "num r" : "num g"), changeCell(r), cell(onMarket(r.days), "num c"),
+                    estimateCell(r), cell(percent(r.discount), r.discount > 0 ? "num r" : "num g"), scoreCell(r), changeCell(r), cell(onMarket(r.days), "num c"),
                     ...MODEL_KEYS.map(k => cell(r[k] === null ? "–" : millions(r[k]), "num c model-col model-detail")),
                     cell(r.prevSale === null ? "–" : `${millions(r.prevSale)} (${r.prevSaleYear})`, "num c prev-col"),
                     cell(r.active ? "latest scan" : scanDay(r.lastSeen), "c seen-col"));
@@ -774,7 +801,7 @@
                 const tr = document.createElement("tr");
                 tr.className = "empty";
                 const td = cell("no listings match these filters");
-                td.colSpan = 18;
+                td.colSpan = 19;
                 tr.append(td);
                 tbody.append(tr);
             }
